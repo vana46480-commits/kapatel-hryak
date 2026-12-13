@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Шахта Хряка 2.0 — Улучшенное издание</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  body {
+    background-color: #0d0f17;
+    color: #f1f5f9;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  /* Верхняя панель ресурсов */
+  #top-bar {
+    background: linear-gradient(180deg, #1a1f2e 0%, #131722 100%);
+    padding: 8px 10px;
+    border-bottom: 2px solid #2a3147;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  .stat-pill {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    box-shadow: 0 0 6px currentColor;
+  }
+  /* Игровое поле */
+  #game-container {
+    flex: 1;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #090b10;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: auto;
+  }
+  /* Плавающие кнопки поверх канваса */
+  #floating-controls {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 15;
+  }
+  .action-fab {
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    border: 2px solid #fca5a5;
+    color: white;
+    border-radius: 14px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.45);
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .action-fab:active {
+    transform: scale(0.92);
+  }
+  .action-fab:disabled {
+    background: #334155;
+    border-color: #475569;
+    color: #94a3b8;
+    box-shadow: none;
+  }
+  /* Нижняя панель управления и магазина */
+  #bottom-panel {
+    background: linear-gradient(0deg, #161b29 0%, #1e2538 100%);
+    border-top: 2px solid #2e3852;
+    padding: 10px 12px;
+    z-index: 10;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .tab-btn {
+    flex: 1;
+    background: #0f131f;
+    border: 1px solid #2e3852;
+    color: #94a3b8;
+    padding: 6px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: #2563eb;
+    border-color: #60a5fa;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+  }
+  .panel-content {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .panel-content.active {
+    display: flex;
+  }
+  .upgrade-info {
+    flex: 1;
+  }
+  .upgrade-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fbbf24;
+    margin-bottom: 2px;
+  }
+  .upgrade-desc {
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+  .upgrade-cost {
+    font-size: 12px;
+    color: #93c5fd;
+    margin-top: 3px;
+    font-weight: 600;
+  }
+  .buy-btn {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border: 1px solid #6ee7b7;
+    color: white;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    min-width: 115px;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
+  }
+  .buy-btn:active {
+    transform: scale(0.95);
+  }
+  .buy-btn:disabled {
+    background: #334155;
+    border-color: #475569;
+    color: #94a3b8;
+    box-shadow: none;
+  }
+  /* Магазин гаджетов */
+  .gadgets-grid {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    overflow-x: auto;
+  }
+  .gadget-card {
+    flex: 1;
+    min-width: 100px;
+    background: #0f131f;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: center;
+  }
+  .gadget-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+  .gadget-sub {
+    font-size: 10px;
+    color: #94a3b8;
+    margin: 2px 0 5px;
+  }
+  .gadget-buy {
+    background: #3b82f6;
+    border: none;
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .gadget-buy:disabled {
+    background: #334155;
+    color: #64748b;
+  }
+  /* Кнопка сброса */
+  #reset-btn {
+    background: transparent;
+    border: 1px solid #475569;
+    color: #94a3b8;
+    font-size: 11px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="top-bar">
+  <div class="stat-pill" style="border-color:#60a5fa; color:#93c5fd;">⬇️ <span id="depth-val">0</span> м</div>
+  <div class="stat-pill"><span class="dot" style="background:#64748b; color:#64748b;"></span> Уголь: <span id="res-coal">0</span></div>
+  <div class="stat-pill"><span class="dot" style="background:#f97316; color:#f97316;"></span> Медь: <span id="res-copper">0</span></div>
+  <div class="stat-pill"><span class="dot" style="background:#e2e8f0; color:#e2e8f0;"></span> Железо: <span id="res-iron">0</span></div>
+  <div class="stat-pill"><span class="dot" style="background:#facc15; color:#facc15;"></span> Золото: <span id="res-gold">0</span></div>
+  <div class="stat-pill"><span class="dot" style="background:#38bdf8; color:#38bdf8;"></span> Алмаз: <span id="res-diamond">0</span></div>
+  <div class="stat-pill"><span class="dot" style="background:#a855f7; color:#a855f7;"></span> Аметист: <span id="res-amethyst">0</span></div>
+  <div class="stat-pill"><span class="dot" style="background:#10b981; color:#10b981;"></span> Изумруд: <span id="res-emerald">0</span></div>
+  <button id="reset-btn" title="Начать заново">Сброс</button>
+</div>
+
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+  <div id="floating-controls">
+    <button class="action-fab" id="btn-tnt">💣 Динамит (<span id="tnt-count">1</span>)</button>
+  </div>
+</div>
+
+<div id="bottom-panel">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="pickaxe">⛏️ Прокачка кирки</button>
+    <button class="tab-btn" data-tab="gadgets">🎒 Снаряжение и бусты</button>
+  </div>
+
+  <!-- Вкладка кирки -->
+  <div class="panel-content active" id="tab-pickaxe">
+    <div class="upgrade-info">
+      <div class="upgrade-title" id="pick-name">Деревянная кирка (Ур. 1)</div>
+      <div class="upgrade-desc" id="pick-stats">Сила удара: 1 | Скорость: 1.0x</div>
+      <div class="upgrade-cost" id="pick-cost">След. уровень: Уголь 5</div>
+    </div>
+    <button class="buy-btn" id="btn-upgrade-pick">Улучшить</button>
+  </div>
+
+  <!-- Вкладка гаджетов -->
+  <div class="panel-content" id="tab-gadgets">
+    <div class="gadgets-grid">
+      <div class="gadget-card">
+        <div class="gadget-name">💣 Динамит</div>
+        <div class="gadget-sub">Взрыв 3×3 блоков</div>
+        <button class="gadget-buy" id="buy-tnt">Уголь 8 + Медь 3</button>
+      </div>
+      <div class="gadget-card">
+        <div class="gadget-name">🔦 Фонарь Ур.<span id="light-lvl">1</span></div>
+        <div class="gadget-sub">Шире обзор в темноте</div>
+        <button class="gadget-buy" id="buy-light">Уголь 10 + Железо 5</button>
+      </div>
+      <div class="gadget-card">
+        <div class="gadget-name">🍀 Удача Ур.<span id="luck-lvl">1</span></div>
+        <div class="gadget-sub">Шанс x2 руды</div>
+        <button class="gadget-buy" id="buy-luck">Золото 8 + Алмаз 3</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Конфигурация сетки
+  const COLS = 9;
+  let TILE_SIZE = 48;
+
+  // Уровни кирок (12 уровней)
+  const PICKAXES = [
+    { name: "Деревянная кирка", power: 1, color: "#a16207", head: "#b45309", cost: { coal: 5 } },
+    { name: "Каменная кирка", power: 2, color: "#78350f", head: "#94a3b8", cost: { coal: 12, copper: 5 } },
+    { name: "Медная кирка", power: 4, color: "#78350f", head: "#f97316", cost: { copper: 15, iron: 6 } },
+    { name: "Железная кирка", power: 7, color: "#451a03", head: "#e2e8f0", cost: { iron: 20, gold: 8 } },
+    { name: "Усиленный ледоруб", power: 11, color: "#1e293b", head: "#38bdf8", cost: { iron: 30, gold: 15 } },
+    { name: "Золотая кирка", power: 16, color: "#451a03", head: "#facc15", cost: { gold: 28, diamond: 8 } },
+    { name: "Алмазная кирка", power: 24, color: "#0f172a", head: "#0ea5e9", cost: { diamond: 22, amethyst: 10 } },
+    { name: "Аметистовый клевец", power: 35, color: "#1e1b4b", head: "#c084fc", cost: { amethyst: 25, emerald: 10 } },
+    { name: "Изумрудный крушитель", power: 50, color: "#064e3b", head: "#10b981", cost: { emerald: 25, diamond: 30 } },
+    { name: "Плазменный резак", power: 75, color: "#111827", head: "#f43f5e", cost: { emerald: 40, amethyst: 40 } },
+    { name: "Незеритовый бур", power: 115, color: "#090d16", head: "#ec4899", cost: { emerald: 65, amethyst: 65, diamond: 65 } },
+    { name: "Квантовый аннигилятор", power: 200, color: "#000000", head: "#22d3ee", cost: null }
+  ];
+
+  const RES_NAMES = {
+    coal: "Уголь",
+    copper: "Медь",
+    iron: "Железо",
+    gold: "Золото",
+    diamond: "Алмаз",
+    amethyst: "Аметист",
+    emerald: "Изумруд"
+  };
+
+  // Типы блоков
+  const BLOCK_TYPES = {
+    empty:    { hp: 0,   base: null },
+    dirt:     { hp: 2,   base: "#5c3a21", dark: "#422815", light: "#754c2e", speckles: "#331e0f" },
+    stone:    { hp: 5,   base: "#475569", dark: "#334155", light: "#64748b", speckles: "#1e293b" },
+    deepstone:{ hp: 14,  base: "#293241", dark: "#1b222c", light: "#3d4a5e", speckles: "#11161d" },
+    basalt:   { hp: 35,  base: "#1f1d2b", dark: "#14121c", light: "#2e2b3f", speckles: "#0d0c12" },
+    obsidian: { hp: 80,  base: "#170f29", dark: "#0d0817", light: "#291b47", speckles: "#4c1d95" },
+    coal:     { hp: 6,   base: "#475569", dark: "#334155", light: "#64748b", ore: "#1e293b", oreShine: "#475569", drop: "coal" },
+    copper:   { hp: 10,  base: "#475569", dark: "#334155", light: "#64748b", ore: "#ea580c", oreShine: "#fdba74", drop: "copper" },
+    iron:     { hp: 18,  base: "#334155", dark: "#1e293b", light: "#475569", ore: "#cbd5e1", oreShine: "#ffffff", drop: "iron" },
+    gold:     { hp: 30,  base: "#293241", dark: "#1b222c", light: "#3d4a5e", ore: "#eab308", oreShine: "#fef08a", drop: "gold" },
+    diamond:  { hp: 50,  base: "#1f1d2b", dark: "#14121c", light: "#2e2b3f", ore: "#0ea5e9", oreShine: "#bae6fd", drop: "diamond" },
+    amethyst: { hp: 75,  base: "#1f1d2b", dark: "#14121c", light: "#2e2b3f", ore: "#a855f7", oreShine: "#f3e8ff", drop: "amethyst" },
+    emerald:  { hp: 110, base: "#170f29", dark: "#0d0817", light: "#291b47", ore: "#10b981", oreShine: "#a7f3d0", drop: "emerald" },
+    chest:    { hp: 12,  base: "#78350f", dark: "#451a03", light: "#b45309", isChest: true }
+  };
+
+  // Состояние игры
+  let state = {
+    res: { coal: 0, copper: 0, iron: 0, gold: 0, diamond: 0, amethyst: 0, emerald: 0 },
+    pickLevel: 0,
+    tnt: 2,
+    lightLevel: 1,
+    luckLevel: 1,
+    maxDepth: 0
+  };
+
+  // Загрузка сохранения
+  try {
+    const saved = localStorage.getItem('khryak_mine_v2');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      state = { ...state, ...parsed, res: { ...state.res, ...(parsed.res || {}) } };
+    }
+  } catch (e) {}
+
+  function saveGame() {
+    try {
+      localStorage.setItem('khryak_mine_v2', JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  // Карта мира (массив строк)
+  let grid = [];
+  let player = {
+    x: 4,
+    y: 0,
+    visualX: 4,
+    visualY: 0,
+    facing: 1, // 1 вправо, -1 влево
+    swingTimer: 0,
+    squash: 0
+  };
+
+  let particles = [];
+  let floatingTexts = [];
+  let screenShake = 0;
+  let cameraY = 0;
+
+  // Генерация строки по глубине y
+  function generateRow(y) {
+    const row = [];
+    for (let x = 0; x < COLS; x++) {
+      if (y === 0) {
+        row.push({ type: 'empty', hp: 0, maxHp: 0, seed: Math.random() });
+        continue;
+      }
+      if (y === 1 && x === 4) {
+        row.push({ type: 'dirt', hp: 2, maxHp: 2, seed: Math.random() });
+        continue;
+      }
+
+      const r = Math.random();
+      let type = 'dirt';
+
+      // Шанс сундука с сокровищами
+      if (y > 8 && r < 0.015) {
+        type = 'chest';
+      } else if (y < 15) {
+        if (r < 0.14) type = 'coal';
+        else if (r < 0.22 && y > 4) type = 'copper';
+        else if (r < 0.45 && y > 6) type = 'stone';
+        else type = 'dirt';
+      } else if (y < 40) {
+        if (r < 0.12) type = 'coal';
+        else if (r < 0.24) type = 'copper';
+        else if (r < 0.34 && y > 20) type = 'iron';
+        else if (r < 0.40 && y > 30) type = 'gold';
+        else if (r < 0.85) type = 'stone';
+        else type = 'deepstone';
+      } else if (y < 80) {
+        if (r < 0.10) type = 'copper';
+        else if (r < 0.22) type = 'iron';
+        else if (r < 0.32) type = 'gold';
+        else if (r < 0.39 && y > 50) type = 'diamond';
+        else if (r < 0.80) type = 'deepstone';
+        else type = 'basalt';
+      } else if (y < 140) {
+        if (r < 0.12) type = 'iron';
+        else if (r < 0.24) type = 'gold';
+        else if (r < 0.34) type = 'diamond';
+        else if (r < 0.42 && y > 95) type = 'amethyst';
+        else if (r < 0.47 && y > 115) type = 'emerald';
+        else if (r < 0.85) type = 'basalt';
+        else type = 'obsidian';
+      } else {
+        if (r < 0.12) type = 'gold';
+        else if (r < 0.24) type = 'diamond';
+        else if (r < 0.36) type = 'amethyst';
+        else if (r < 0.48) type = 'emerald';
+        else type = 'obsidian';
+      }
+
+      const def = BLOCK_TYPES[type];
+      // Небольшое усиление прочности на сверхглубине
+      const depthScale = 1 + Math.floor(y / 60) * 0.25;
+      const finalHp = Math.ceil(def.hp * depthScale);
+      row.push({
+        type,
+        hp: finalHp,
+        maxHp: finalHp,
+        seed: Math.random()
+      });
+    }
+    return row;
+  }
+
+  function ensureRows(targetY) {
+    while (grid.length <= targetY + 15) {
+      grid.push(generateRow(grid.length));
+    }
+  }
+
+  ensureRows(20);
+
+  // Частицы и всплывающий текст
+  function spawnParticles(gx, gy, color, count = 10) {
+    const cx = (gx + 0.5) * TILE_SIZE;
+    const cy = (gy + 0.5) * TILE_SIZE;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1.5 + Math.random() * 4.5;
+      particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.5,
+        size: 3 + Math.random() * 5,
+        color,
+        life: 1.0,
+        decay: 0.03 + Math.random() * 0.03
+      });
+    }
+  }
+
+  function spawnFloatingText(gx, gy, text, color = "#fff") {
+    floatingTexts.push({
+      x: (gx + 0.5) * TILE_SIZE,
+      y: (gy + 0.3) * TILE_SIZE,
+      text,
+      color,
+      life: 1.0
+    });
+  }
+
+  // Добыча блока
+  function damageBlock(x, y, dmg) {
+    if (x < 0 || x >= COLS || y < 0) return false;
+    ensureRows(y);
+    const cell = grid[y][x];
+    if (!cell || cell.type === 'empty') return true;
+
+    const def = BLOCK_TYPES[cell.type];
+    cell.hp -= dmg;
+    player.swingTimer = 1.0;
+    screenShake = Math.min(screenShake + 2.5, 8);
+    spawnParticles(x, y, def.ore || def.light || "#94a3b8", 5);
+
+    if (cell.hp <= 0) {
+      // Блок разрушен
+      spawnParticles(x, y, def.ore || def.base, 14);
+      if (def.drop) {
+        const bonus = Math.random() < (state.luckLevel - 1) * 0.15 ? 2 : 1;
+        state.res[def.drop] += bonus;
+        spawnFloatingText(x, y, `+${bonus} ${RES_NAMES[def.drop]}`, def.oreShine || "#fff");
+      } else if (def.isChest) {
+        const keys = ['coal', 'copper', 'iron', 'gold', 'diamond', 'amethyst', 'emerald'];
+        const maxIdx = Math.min(keys.length - 1, 2 + Math.floor(y / 25));
+        const rKey = keys[Math.floor(Math.random() * (maxIdx + 1))];
+        const amount = 3 + Math.floor(Math.random() * 5);
+        state.res[rKey] += amount;
+        spawnFloatingText(x, y, `🎁 +${amount} ${RES_NAMES[rKey]}!`, "#fbbf24");
+      }
+      cell.type = 'empty';
+      cell.hp = 0;
+      saveGame();
+      updateUI();
+      return true;
+    }
+    return false;
+  }
+
+  // Перемещение / копание в направлении (dx, dy)
+  function tryAction(dx, dy) {
+    if (dx !== 0) player.facing = dx > 0 ? 1 : -1;
+    const nx = player.x + dx;
+    const ny = player.y + dy;
+    if (nx < 0 || nx >= COLS || ny < 0) return;
+
+    ensureRows(ny);
+    const target = grid[ny][nx];
+
+    if (target.type === 'empty') {
+      // Проверка: можно ли идти вверх или вбок, если под ногами пусто
+      player.x = nx;
+      player.y = ny;
+      player.squash = 0.25;
+      if (player.y > state.maxDepth) {
+        state.maxDepth = player.y;
+      }
+      applyGravity();
+      saveGame();
+      updateUI();
+    } else {
+      const power = PICKAXES[state.pickLevel].power;
+      const broken = damageBlock(nx, ny, power);
+      if (broken) {
+        player.x = nx;
+        player.y = ny;
+        player.squash = 0.2;
+        if (player.y > state.maxDepth) {
+          state.maxDepth = player.y;
+        }
+        applyGravity();
+        saveGame();
+        updateUI();
+      }
+    }
+  }
+
+  // Гравитация хряка (падает вниз, если под ним пусто)
+  function applyGravity() {
+    ensureRows(player.y + 2);
+    while (grid[player.y + 1] && grid[player.y + 1][player.x].type === 'empty') {
+      player.y += 1;
+      if (player.y > state.maxDepth) {
+        state.maxDepth = player.y;
+      }
+    }
+  }
+
+  // Использование динамита
+  function useTNT() {
+    if (state.tnt <= 0) return;
+    state.tnt -= 1;
+    screenShake = 14;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const tx = player.x + dx;
+        const ty = player.y + dy;
+        if (tx >= 0 && tx < COLS && ty > 0) {
+          ensureRows(ty);
+          if (grid[ty][tx].type !== 'empty') {
+            damageBlock(tx, ty, 99999);
+          }
+          spawnParticles(tx, ty, "#f97316", 8);
+        }
+      }
+    }
+    spawnFloatingText(player.x, player.y, "💥 БАБАХ!", "#f87171");
+    applyGravity();
+    saveGame();
+    updateUI();
+  }
+
+  // Отрисовка текстурированного блока
+  function drawBlock(x, y, cell) {
+    if (cell.type === 'empty') {
+      // Задний фон выкопанной шахты
+      const px = x * TILE_SIZE;
+      const py = y * TILE_SIZE;
+      ctx.fillStyle = "#0f131d";
+      ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+      ctx.strokeStyle = "rgba(255,255,255,0.02)";
+      ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
+      return;
+    }
+
+    const def = BLOCK_TYPES[cell.type];
+    const px = x * TILE_SIZE;
+    const py = y * TILE_SIZE;
+    const s = TILE_SIZE;
+
+    // Основной фон блока
+    ctx.fillStyle = def.base;
+    ctx.fillRect(px, py, s, s);
+
+    // Объёмная фаска (свет сверху/слева, тень снизу/справа)
+    ctx.fillStyle = def.light;
+    ctx.fillRect(px, py, s, 3);
+    ctx.fillRect(px, py, 3, s);
+
+    ctx.fillStyle = def.dark;
+    ctx.fillRect(px, py + s - 4, s, 4);
+    ctx.fillRect(px + s - 4, py, 4, s);
+
+    // Процедурные вкрапления породы (зернистость)
+    if (def.speckles) {
+      ctx.fillStyle = def.speckles;
+      const s1 = (cell.seed * 17) % 1;
+      const s2 = (cell.seed * 31) % 1;
+      ctx.fillRect(px + 6 + s1 * (s - 18), py + 6 + s2 * (s - 18), 5, 4);
+      ctx.fillRect(px + 10 + s2 * (s - 22), py + 14 + s1 * (s - 24), 6, 4);
+      ctx.fillRect(px + 5 + ((s1 + s2) % 1) * (s - 16), py + s - 12, 4, 4);
+    }
+
+    // Отрисовка кристаллов/жил руды
+    if (def.ore) {
+      const offsets = [
+        [0.26, 0.28, 0.14],
+        [0.68, 0.25, 0.12],
+        [0.48, 0.52, 0.16],
+        [0.25, 0.72, 0.13],
+        [0.72, 0.70, 0.14]
+      ];
+      offsets.forEach(([ox, oy, rad], idx) => {
+        const cx = px + ox * s;
+        const cy = py + oy * s;
+        const r = rad * s;
+
+        // Тень под кристаллом
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.beginPath();
+        ctx.arc(cx + 1.5, cy + 2, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Тело кристалла (многогранник)
+        ctx.fillStyle = def.ore;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r);
+        ctx.lineTo(cx + r, cy);
+        ctx.lineTo(cx, cy + r);
+        ctx.lineTo(cx - r, cy);
+        ctx.closePath();
+        ctx.fill();
+
+        // Блик на грани
+        ctx.fillStyle = def.oreShine;
+        ctx.beginPath();
+        ctx.arc(cx - r * 0.25, cy - r * 0.25, r * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Отрисовка сундука
+    if (def.isChest) {
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(px + s * 0.15, py + s * 0.22, s * 0.7, s * 0.56);
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(px + s * 0.15, py + s * 0.22, s * 0.7, s * 0.56);
+      // Замок
+      ctx.fillStyle = "#fde047";
+      ctx.fillRect(px + s * 0.43, py + s * 0.42, s * 0.14, s * 0.18);
+    }
+
+    // Трещины при повреждении блока
+    if (cell.hp < cell.maxHp) {
+      const dmgRatio = 1 - cell.hp / cell.maxHp;
+      ctx.strokeStyle = "rgba(10, 10, 15, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px + s * 0.5, py + s * 0.5);
+      ctx.lineTo(px + s * 0.2, py + s * 0.25);
+      if (dmgRatio > 0.3) {
+        ctx.moveTo(px + s * 0.5, py + s * 0.5);
+        ctx.lineTo(px + s * 0.8, py + s * 0.3);
+        ctx.lineTo(px + s * 0.85, py + s * 0.55);
+      }
+      if (dmgRatio > 0.6) {
+        ctx.moveTo(px + s * 0.5, py + s * 0.5);
+        ctx.lineTo(px + s * 0.3, py + s * 0.85);
+        ctx.moveTo(px + s * 0.5, py + s * 0.5);
+        ctx.lineTo(px + s * 0.75, py + s * 0.8);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // Отрисовка мемного хряка с фейдом и киркой
+  function drawKhryak() {
+    const cx = (player.visualX + 0.5) * TILE_SIZE;
+    const cy = (player.visualY + 0.52) * TILE_SIZE;
+    const s = TILE_SIZE;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Анимация сплющивания при прыжке/ходьбе
+    const scaleX = (1 + player.squash * 0.25) * player.facing;
+    const scaleY = 1 - player.squash * 0.25;
+    ctx.scale(scaleX, scaleY);
+
+    // Тень под ногами
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    ctx.beginPath();
+    ctx.ellipse(0, s * 0.4, s * 0.3, s * 0.08, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ножки
+    ctx.fillStyle = "#c89d7c";
+    ctx.fillRect(-s * 0.2, s * 0.22, s * 0.13, s * 0.18);
+    ctx.fillRect(s * 0.07, s * 0.22, s * 0.13, s * 0.18);
+
+    // Овальное бежевое тело-голова мемного хряка
+    const bodyGrad = ctx.createRadialGradient(-s * 0.08, -s * 0.1, s * 0.05, 0, 0, s * 0.42);
+    bodyGrad.addColorStop(0, "#f3d2b3");
+    bodyGrad.addColorStop(1, "#cfa07a");
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -s * 0.02, s * 0.34, s * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#8c6239";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Ушки по бокам
+    ctx.fillStyle = "#e0b48f";
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.31, -s * 0.14, s * 0.08, s * 0.12, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(s * 0.31, -s * 0.14, s * 0.08, s * 0.12, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Короткая тёмная стрижка с фейдом (шапочка волос сверху)
+    ctx.fillStyle = "#231915";
+    ctx.beginPath();
+    ctx.arc(0, -s * 0.15, s * 0.32, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.quadraticCurveTo(s * 0.22, -s * 0.28, 0, -s * 0.29);
+    ctx.quadraticCurveTo(-s * 0.22, -s * 0.28, -s * 0.29, -s * 0.21);
+    ctx.fill();
+
+    // Прищуренные мемные глаза
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-s * 0.2, -s * 0.15, s * 0.14, s * 0.06);
+    ctx.fillRect(s * 0.06, -s * 0.15, s * 0.14, s * 0.06);
+    // Зрачки
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(-s * 0.14, -s * 0.15, s * 0.06, s * 0.06);
+    ctx.fillRect(s * 0.12, -s * 0.15, s * 0.06, s * 0.06);
+    // Верхние веки (прищур)
+    ctx.fillStyle = "#cfa07a";
+    ctx.fillRect(-s * 0.21, -s * 0.17, s * 0.16, s * 0.035);
+    ctx.fillRect(s * 0.05, -s * 0.17, s * 0.16, s * 0.035);
+
+    // Большой розовый пятачок
+    ctx.fillStyle = "#f48fb1";
+    ctx.beginPath();
+    ctx.ellipse(s * 0.03, s * 0.03, s * 0.17, s * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ad1457";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Ноздри
+    ctx.fillStyle = "#880e4f";
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.03, s * 0.03, s * 0.03, s * 0.05, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(s * 0.09, s * 0.03, s * 0.03, s * 0.05, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Кирка в руке с анимацией взмаха
+    const pick = PICKAXES[state.pickLevel];
+    ctx.save();
+    ctx.translate(s * 0.24, s * 0.08);
+    const swingAngle = player.swingTimer > 0 ? Math.sin(player.swingTimer * Math.PI) * 1.3 : -0.35;
+    ctx.rotate(swingAngle);
+
+    // Рукоять
+    ctx.fillStyle = pick.color;
+    ctx.fillRect(-2, -s * 0.34, 4.5, s * 0.42);
+
+    // Наконечник кирки
+    ctx.strokeStyle = pick.head;
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(0, -s * 0.22, s * 0.24, -Math.PI * 0.8, -Math.PI * 0.2);
+    ctx.stroke();
+
+    // Свечение для топовых кирок
+    if (state.pickLevel >= 6) {
+      ctx.shadowColor = pick.head;
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // Адаптация размера холста
+  function resizeCanvas() {
+    const container = document.getElementById('game-container');
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    canvas.width = w;
+    canvas.height = h;
+    TILE_SIZE = Math.floor(w / COLS);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Основной игровой цикл
+  function loop() {
+    // Плавное движение хряка и камеры
+    player.visualX += (player.x - player.visualX) * 0.32;
+    player.visualY += (player.y - player.visualY) * 0.32;
+    if (player.swingTimer > 0) player.swingTimer = Math.max(0, player.swingTimer - 0.12);
+    if (player.squash > 0) player.squash = Math.max(0, player.squash - 0.04);
+
+    const targetCamY = Math.max(0, (player.visualY + 0.5) * TILE_SIZE - canvas.height * 0.42);
+    cameraY += (targetCamY - cameraY) * 0.15;
+
+    ctx.save();
+    ctx.fillStyle = "#090b10";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Тряска экрана при ударах и взрывах
+    if (screenShake > 0.1) {
+      const sx = (Math.random() - 0.5) * screenShake;
+      const sy = (Math.random() - 0.5) * screenShake;
+      ctx.translate(sx, sy);
+      screenShake *= 0.82;
+    }
+
+    // Центрирование сетки по горизонтали
+    const offsetX = Math.floor((canvas.width - COLS * TILE_SIZE) / 2);
+    ctx.translate(offsetX, -cameraY);
+
+    // Видимый диапазон строк
+    const startRow = Math.max(0, Math.floor(cameraY / TILE_SIZE) - 1);
+    const endRow = Math.ceil((cameraY + canvas.height) / TILE_SIZE) + 1;
+    ensureRows(endRow);
+
+    // Рисуем небо над шахтой (y = 0)
+    if (startRow === 0) {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, TILE_SIZE);
+      skyGrad.addColorStop(0, "#1e3a8a");
+      skyGrad.addColorStop(1, "#3b82f6");
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, COLS * TILE_SIZE, TILE_SIZE);
+      // Трава на границе первого слоя
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(0, TILE_SIZE - 5, COLS * TILE_SIZE, 5);
+    }
+
+    for (let y = startRow; y <= endRow; y++) {
+      for (let x = 0; x < COLS; x++) {
+        drawBlock(x, y, grid[y][x]);
+      }
+    }
+
+    // Рисуем хряка
+    drawKhryak();
+
+    // Частицы
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.25; // гравитация частиц
+      p.life -= p.decay;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+    }
+    ctx.globalAlpha = 1.0;
+
+    // Всплывающий текст добычи
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y -= 1.1;
+      ft.life -= 0.025;
+      if (ft.life <= 0) {
+        floatingTexts.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = ft.life;
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#000";
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1.0;
+
+    ctx.restore();
+
+    // Эффект глубинного освещения (фонарь)
+    if (player.y > 4) {
+      const darkness = Math.min(0.82, (player.y - 4) * 0.012);
+      const px = offsetX + (player.visualX + 0.5) * TILE_SIZE;
+      const py = (player.visualY + 0.5) * TILE_SIZE - cameraY;
+      const lightRadius = TILE_SIZE * (2.6 + state.lightLevel * 0.85);
+
+      const grad = ctx.createRadialGradient(px, py, TILE_SIZE * 0.8, px, py, lightRadius);
+      grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+      grad.addColorStop(0.7, `rgba(5, 7, 15, ${darkness * 0.6})`);
+      grad.addColorStop(1, `rgba(5, 7, 15, ${darkness})`);
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // Управление касанием / кликом по блокам на экране
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top + cameraY;
+
+    const offsetX = Math.floor((canvas.width - COLS * TILE_SIZE) / 2);
+    const gx = Math.floor((clickX - offsetX) / TILE_SIZE);
+    const gy = Math.floor(clickY / TILE_SIZE);
+
+    const dx = gx - player.x;
+    const dy = gy - player.y;
+
+    if (dx === 0 && dy === 0) {
+      // Нажали на самого хряка — копаем вниз
+      tryAction(0, 1);
+      return;
+    }
+
+    // Двигаемся в сторону нажатия (приоритет по большей оси)
+    if (Math.abs(dx) > Math.abs(dy)) {
+      tryAction(dx > 0 ? 1 : -1, 0);
+    } else {
+      tryAction(0, dy > 0 ? 1 : -1);
+    }
+  });
+
+  // Управление с клавиатуры
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'a' || k === 'ф') tryAction(-1, 0);
+    else if (k === 'arrowright' || k === 'd' || k === 'в') tryAction(1, 0);
+    else if (k === 'arrowdown' || k === 's' || k === 'ы') tryAction(0, 1);
+    else if (k === 'arrowup' || k === 'w' || k === 'ц') tryAction(0, -1);
+    else if (k === ' ' || k === 'e' || k === 'у') useTNT();
+  });
+
+  // Обновление интерфейса и кнопок покупки
+  function canAfford(costObj) {
+    if (!costObj) return false;
+    for (const [k, val] of Object.entries(costObj)) {
+      if ((state.res[k] || 0) < val) return false;
+    }
+    return true;
+  }
+
+  function payCost(costObj) {
+    for (const [k, val] of Object.entries(costObj)) {
+      state.res[k] -= val;
+    }
+  }
+
+  function formatCost(costObj) {
+    if (!costObj) return "Максимальный уровень!";
+    return Object.entries(costObj)
+      .map(([k, v]) => `${RES_NAMES[k]}: ${v}`)
+      .join(" | ");
+  }
+
+  function updateUI() {
+    document.getElementById('depth-val').textContent = state.maxDepth;
+    for (const k of Object.keys(RES_NAMES)) {
+      document.getElementById(`res-${k}`).textContent = state.res[k] || 0;
+    }
+
+    document.getElementById('tnt-count').textContent = state.tnt;
+    document.getElementById('btn-tnt').disabled = state.tnt <= 0;
+
+    // Инфо о кирке
+    const pick = PICKAXES[state.pickLevel];
+    document.getElementById('pick-name').textContent = `${pick.name} (Ур. ${state.pickLevel + 1}/${PICKAXES.length})`;
+    document.getElementById('pick-stats').textContent = `Сила удара: ${pick.power}`;
+    document.getElementById('pick-cost').textContent = pick.cost ? `Цена: ${formatCost(pick.cost)}` : "Достигнут максимум!";
+
+    const upgBtn = document.getElementById('btn-upgrade-pick');
+    if (!pick.cost) {
+      upgBtn.textContent = "Макс. уровень";
+      upgBtn.disabled = true;
+    } else {
+      upgBtn.textContent = "Улучшить";
+      upgBtn.disabled = !canAfford(pick.cost);
+    }
+
+    // Гаджеты
+    const tntCost = { coal: 8, copper: 3 };
+    const buyTntBtn = document.getElementById('buy-tnt');
+    buyTntBtn.textContent = formatCost(tntCost);
+    buyTntBtn.disabled = !canAfford(tntCost);
+
+    const lightCost = { coal: 10 * state.lightLevel, iron: 5 * state.lightLevel };
+    document.getElementById('light-lvl').textContent = state.lightLevel;
+    const buyLightBtn = document.getElementById('buy-light');
+    if (state.lightLevel >= 6) {
+      buyLightBtn.textContent = "Макс.";
+      buyLightBtn.disabled = true;
+    } else {
+      buyLightBtn.textContent = formatCost(lightCost);
+      buyLightBtn.disabled = !canAfford(lightCost);
+    }
+
+    const luckCost = { gold: 8 * state.luckLevel, diamond: 3 * state.luckLevel };
+    document.getElementById('luck-lvl').textContent = state.luckLevel;
+    const buyLuckBtn = document.getElementById('buy-luck');
+    if (state.luckLevel >= 6) {
+      buyLuckBtn.textContent = "Макс.";
+      buyLuckBtn.disabled = true;
+    } else {
+      buyLuckBtn.textContent = formatCost(luckCost);
+      buyLuckBtn.disabled = !canAfford(luckCost);
+    }
+  }
+
+  // Обработчики кнопок
+  document.getElementById('btn-upgrade-pick').addEventListener('click', () => {
+    const pick = PICKAXES[state.pickLevel];
+    if (pick.cost && canAfford(pick.cost)) {
+      payCost(pick.cost);
+      state.pickLevel += 1;
+      spawnFloatingText(player.x, player.y, "⬆️ НОВАЯ КИРКА!", "#fbbf24");
+      saveGame();
+      updateUI();
+    }
+  });
+
+  document.getElementById('btn-tnt').addEventListener('click', useTNT);
+
+  document.getElementById('buy-tnt').addEventListener('click', () => {
+    const cost = { coal: 8, copper: 3 };
+    if (canAfford(cost)) {
+      payCost(cost);
+      state.tnt += 1;
+      saveGame();
+      updateUI();
+    }
+  });
+
+  document.getElementById('buy-light').addEventListener('click', () => {
+    const cost = { coal: 10 * state.lightLevel, iron: 5 * state.lightLevel };
+    if (state.lightLevel < 6 && canAfford(cost)) {
+      payCost(cost);
+      state.lightLevel += 1;
+      saveGame();
+      updateUI();
+    }
+  });
+
+  document.getElementById('buy-luck').addEventListener('click', () => {
+    const cost = { gold: 8 * state.luckLevel, diamond: 3 * state.luckLevel };
+    if (state.luckLevel < 6 && canAfford(cost)) {
+      payCost(cost);
+      state.luckLevel += 1;
+      saveGame();
+      updateUI();
+    }
+  });
+
+  // Переключение вкладок снизу
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel-content').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+    });
+  });
+
+  // Сброс прогресса
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    if (confirm("Сбросить весь прогресс и начать шахту заново?")) {
+      localStorage.removeItem('khryak_mine_v2');
+      location.reload();
+    }
+  });
+
+  updateUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
