@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Хряк: Предыстория Сеньора Кабаньезе</title>
+<style>
+  * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
+  body {
+    background: #11131a;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  #game-wrapper {
+    position: relative;
+    width: 800px;
+    max-width: 96vw;
+    height: 520px;
+    max-height: 85vh;
+    border: 4px solid #3d445c;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #000;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #ui-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px;
+  }
+  .top-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: auto;
+  }
+  .badge {
+    background: rgba(15, 18, 28, 0.85);
+    border: 2px solid #5865f2;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 14px;
+  }
+  #controls-bar {
+    pointer-events: auto;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    min-height: 64px;
+  }
+  .btn {
+    background: linear-gradient(135deg, #ff6b8b, #ff476f);
+    border: none;
+    color: white;
+    padding: 12px 24px;
+    font-size: 16px;
+    font-weight: 800;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #b82545;
+    transition: transform 0.08s;
+  }
+  .btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #b82545;
+  }
+  .btn-blue {
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+    color: #0d1b2a;
+    box-shadow: 0 5px 0 #0088a8;
+  }
+  .btn-blue:active { box-shadow: 0 1px 0 #0088a8; }
+  .btn-green {
+    background: linear-gradient(135deg, #43e97b, #38f9d7);
+    color: #0d1b2a;
+    box-shadow: 0 5px 0 #1e9e52;
+  }
+  .btn-green:active { box-shadow: 0 1px 0 #1e9e52; }
+  #fade-overlay {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 1;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #fff;
+    transition: opacity 0.8s ease;
+    z-index: 20;
+  }
+  #speech-box {
+    position: absolute;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fff;
+    color: #1a1a1a;
+    padding: 12px 22px;
+    border-radius: 18px;
+    font-weight: 700;
+    font-size: 17px;
+    max-width: 82%;
+    text-align: center;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    border: 3px solid #ffb3c6;
+    display: none;
+    z-index: 10;
+  }
+  #walk-bar-wrap {
+    width: 340px;
+    height: 28px;
+    background: #222;
+    border: 3px solid #fff;
+    border-radius: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  #walk-green {
+    position: absolute;
+    top: 0; bottom: 0;
+    background: #2ecc71;
+  }
+  #walk-cursor {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 10px;
+    background: #ffeb3b;
+    box-shadow: 0 0 8px #ffeb3b;
+  }
+  input[type=range] {
+    width: 320px;
+    accent-color: #4facfe;
+    height: 24px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <canvas id="game" width="800" height="520"></canvas>
+  <div id="speech-box"></div>
+  <div id="ui-layer">
+    <div class="top-hud">
+      <div class="badge" id="hud-left">Хряк: Предыстория</div>
+      <div class="badge" id="hud-right" style="display:none;"></div>
+    </div>
+    <div id="controls-bar"></div>
+  </div>
+  <div id="fade-overlay"></div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const fadeEl = document.getElementById('fade-overlay');
+const speechEl = document.getElementById('speech-box');
+const controlsEl = document.getElementById('controls-bar');
+const hudLeft = document.getElementById('hud-left');
+const hudRight = document.getElementById('hud-right');
+
+let state = 'INTRO_BABY';
+let timer = 0;
+let stats = { mistakes: 0, defeated: 0, startTime: Date.now() };
+let animFrame;
+
+// --- ПЕРСОНАЖИ ---
+function drawPig(x, y, scale = 1, opts = {}) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale * (opts.flip ? -1 : 1), scale);
+  if (opts.fallen) ctx.rotate(Math.PI / 2.2);
+
+  // Копытца
+  ctx.fillStyle = '#3b2820';
+  const legSwing = opts.walkPhase ? Math.sin(opts.walkPhase) * 8 : 0;
+  ctx.fillRect(-26, 36 + legSwing, 12, 14);
+  ctx.fillRect(14, 36 - legSwing, 12, 14);
+
+  // Яйцеобразное тело
+  ctx.fillStyle = '#f4b8b8';
+  ctx.beginPath();
+  ctx.ellipse(0, 5, 42, 46, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#c98282';
+  ctx.stroke();
+
+  // Жировые складки
+  ctx.strokeStyle = '#d18a8a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(-28, 16, 10, 0.3, 1.8);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(28, 16, 10, 1.3, 2.8);
+  ctx.stroke();
+
+  // Пелёнки
+  if (opts.swaddle) {
+    ctx.fillStyle = '#e8f4fc';
+    ctx.beginPath();
+    ctx.ellipse(0, 20, 41, 31, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = '#90caf9';
+    ctx.stroke();
+  }
+
+  // Портфель
+  if (opts.backpack) {
+    ctx.fillStyle = '#3f51b5';
+    ctx.fillRect(-46, -12, 16, 34);
+    ctx.strokeStyle = '#1a237e';
+    ctx.strokeRect(-46, -12, 16, 34);
+  }
+
+  // Волосы / Шлем
+  if (opts.isMom) {
+    ctx.fillStyle = '#5c3a21';
+    ctx.beginPath();
+    ctx.arc(0, -18, 43, Math.PI, 0);
+    ctx.lineTo(46, 34);
+    ctx.lineTo(34, 34);
+    ctx.lineTo(34, -10);
+    ctx.lineTo(-34, -10);
+    ctx.lineTo(-34, 34);
+    ctx.lineTo(-46, 34);
+    ctx.closePath();
+    ctx.fill();
+  } else if (opts.isDad) {
+    // Голубой пиксельный шлем
+    ctx.fillStyle = '#29b6f6';
+    ctx.fillRect(-38, -48, 76, 26);
+    ctx.fillRect(-42, -34, 14, 24);
+    ctx.fillRect(28, -34, 14, 24);
+    ctx.strokeStyle = '#0277bd';
+    ctx.strokeRect(-38, -48, 76, 26);
+    // Грязь
+    ctx.fillStyle = 'rgba(78, 52, 46, 0.65)';
+    ctx.beginPath(); ctx.arc(-22, 12, 8, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(24, -4, 6, 0, Math.PI*2); ctx.fill();
+    // Кирка
+    ctx.save();
+    ctx.translate(46, 4);
+    ctx.rotate(0.4);
+    ctx.fillStyle = '#795548';
+    ctx.fillRect(-3, -24, 6, 48);
+    ctx.fillStyle = '#b0bec5';
+    ctx.fillRect(-20, -28, 40, 8);
+    ctx.restore();
+  } else {
+    // Чёлка-фейд Хряка
+    ctx.fillStyle = '#2b211e';
+    ctx.beginPath();
+    ctx.ellipse(0, -35, 24, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Глаза
+  ctx.fillStyle = opts.angry ? '#ff1744' : '#111';
+  if (opts.shocked) {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-15, -20, 8, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(15, -20, 8, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(-15, -20, 3, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(15, -20, 3, 0, Math.PI*2); ctx.fill();
+  } else {
+    ctx.fillRect(-20, -22, 10, 5);
+    ctx.fillRect(10, -22, 10, 5);
+  }
+
+  // Слёзы
+  if (opts.crying) {
+    ctx.fillStyle = '#4fc3f7';
+    ctx.fillRect(-18, -16, 4, 18);
+    ctx.fillRect(14, -16, 4, 18);
+  }
+
+  // Огромный пятачок на полтела
+  ctx.fillStyle = '#ff8fa3';
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 24, 21, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#d95d75';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Ноздри
+  ctx.fillStyle = '#6e2333';
+  ctx.beginPath(); ctx.ellipse(-8, 4, 4, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(8, 4, 4, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Маленький рот
+  ctx.strokeStyle = '#6e2333';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  if (opts.sad) {
+    ctx.arc(0, 34, 7, Math.PI + 0.3, -0.3);
+  } else {
+    ctx.arc(0, 29, 7, 0.2, Math.PI - 0.2);
+  }
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawZhiras(x, y, scale = 1, opts = {}) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale * (opts.flip ? -1 : 1), scale);
+  if (opts.knocked) ctx.rotate(-0.6);
+
+  // Тело снежного барса-жираса
+  ctx.fillStyle = '#cfd8dc';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 38, 32, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#78909c';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Пятна
+  ctx.fillStyle = '#546e7a';
+  [[-16,-8],[14,-10],[-10,12],[16,10],[0,-16]].forEach(([px,py]) => {
+    ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI*2); ctx.fill();
+  });
+
+  // Уши
+  ctx.fillStyle = '#b0bec5';
+  ctx.beginPath(); ctx.arc(-22, -26, 9, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(22, -26, 9, 0, Math.PI*2); ctx.fill();
+
+  // Огромные тёмные злые глаза
+  ctx.fillStyle = '#111';
+  ctx.beginPath(); ctx.arc(-13, -6, 8, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(13, -6, 8, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#ff5252';
+  ctx.beginPath(); ctx.arc(-13, -6, 3, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(13, -6, 3, 0, Math.PI*2); ctx.fill();
+
+  // Злые брови
+  ctx.strokeStyle = '#263238';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-22, -16); ctx.lineTo(-5, -11); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(22, -16); ctx.lineTo(5, -11); ctx.stroke();
+
+  // Синяк и звёздочки
+  if (opts.knocked) {
+    ctx.fillStyle = '#7e57c2';
+    ctx.beginPath(); ctx.arc(16, -20, 8, 0, Math.PI*2); ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function transitionTo(nextState, text = '', delay = 900) {
+  fadeEl.textContent = text;
+  fadeEl.style.opacity = 1;
+  speechEl.style.display = 'none';
+  controlsEl.innerHTML = '';
+  setTimeout(() => {
+    state = nextState;
+    timer = 0;
+    initState(nextState);
+    setTimeout(() => {
+      fadeEl.style.opacity = 0;
+    }, text ? 1100 : 200);
+  }, delay);
+}
+
+function say(text) {
+  speechEl.textContent = text;
