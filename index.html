@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Хряк: Сага о Сеньоре Кабаньезе</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+  body { background: #0b0c10; color: #fff; font-family: sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
+  #game-container { position: relative; width: 860px; max-width: 98vw; height: 540px; max-height: 88vh; border: 4px solid #2e3448; border-radius: 18px; overflow: hidden; background: #000; }
+  canvas { width: 100%; height: 100%; display: block; }
+  #ui-overlay { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; z-index: 5; }
+  .hud-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hud-pill { background: rgba(14, 17, 26, 0.88); border: 2px solid #ff8fa3; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 13px; color: #ffe5ec; }
+  #speech-bubble { position: absolute; top: 54px; left: 50%; transform: translateX(-50%); background: #fff; color: #1f1a24; padding: 12px 20px; border-radius: 18px; font-weight: 800; font-size: 16px; max-width: 85%; text-align: center; box-shadow: 0 8px 20px rgba(0,0,0,0.5); border: 3px solid #ff8fa3; display: none; z-index: 12; }
+  #controls-zone { pointer-events: auto; display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; min-height: 64px; }
+  .g-btn { background: linear-gradient(135deg, #ff758f, #ff4d6d); border: 2px solid #ffb3c1; color: #fff; padding: 12px 22px; font-size: 15px; font-weight: 900; border-radius: 12px; cursor: pointer; box-shadow: 0 5px 0 #a4133c; }
+  .g-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #a4133c; }
+  .g-btn.blue { background: linear-gradient(135deg, #4cc9f0, #4361ee); border-color: #90e0ef; box-shadow: 0 5px 0 #240046; }
+  .g-btn.green { background: linear-gradient(135deg, #52b788, #2d6a4f); border-color: #95d5b2; box-shadow: 0 5px 0 #1b4332; }
+  .g-btn.gold { background: linear-gradient(135deg, #ffbe0b, #fb5607); border-color: #ffe6a7; color: #1a1100; box-shadow: 0 5px 0 #9b2226; }
+  #fade-screen { position: absolute; inset: 0; background: #000; opacity: 1; pointer-events: none; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 900; color: #fff; transition: opacity 0.8s; z-index: 30; }
+  .scale-container { width: 320px; max-width: 80vw; height: 28px; background: #1a1c29; border: 3px solid #fff; border-radius: 14px; position: relative; overflow: hidden; }
+  .scale-green { position: absolute; top: 0; bottom: 0; background: #2d6a4f; }
+  .scale-cursor { position: absolute; top: 0; bottom: 0; width: 10px; background: #ffbe0b; }
+  input[type=range].pit-slider { width: 320px; max-width: 80vw; height: 28px; accent-color: #4cc9f0; }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="gameCanvas" width="860" height="540"></canvas>
+  <div id="speech-bubble"></div>
+  <div id="ui-overlay">
+    <div class="hud-top">
+      <div class="hud-pill" id="hud-title">Хряк: Предыстория</div>
+      <div class="hud-pill" id="hud-info" style="display:none;"></div>
+    </div>
+    <div id="controls-zone"></div>
+  </div>
+  <div id="fade-screen"></div>
+</div>
+<script src="engine.js"></script>
+<script src="part1.js"></script>
+<script src="part2.js"></script>
+<script src="part3.js"></script>
+</body>
+</html>
